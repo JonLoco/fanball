@@ -1,0 +1,14 @@
+ cookies: {
+      get: async (name: string) => {
+        const store = await cookies();
+        return store.get(name)?.value;
+      },
+      set: async (name: string, value: string, options: any) => {
+        const store = await cookies();
+        store.set({ name, value, ...options });
+      },
+      remove: async (name: string, options: any) => {
+        const store = await cookies();
+        store.set({ name, value: "", ...options });
+      },
+    },
