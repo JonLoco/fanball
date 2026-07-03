@@ -14,7 +14,8 @@
     "jsx": "react-jsx",
     "incremental": true,
 
-    "types": ["node", "next", "next/server"],
+    "typeRoots": ["./node_modules/@types"],
+
 
     "plugins": [
       {

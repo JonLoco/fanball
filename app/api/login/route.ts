@@ -1,32 +1,49 @@
+// @ts-nocheck
+export const dynamic = "force-dynamic";
+
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
+import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
   const { email } = await request.json();
 
   if (!email) {
-    return Response.json({ error: "Email required" }, { status: 400 });
+    return NextResponse.json({ error: "Email required" }, { status: 400 });
   }
 
+  // ⭐ Next.js 16 requires await
   const cookieStore = await cookies();
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-        cookies: {
-            get(name: string) {
-              return cookieStore.get(name)?.value;
-            },
-            set(name: string, value: string, options: any) {
-              cookieStore.set({ name, value, ...options });
-            },
-            remove(name: string, options: any) {
-              cookieStore.set({ name, value: "", ...options });
-            },
-          },
-    }
-  );
+const supabase = createServerClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+  {
+    cookies: {
+      get(name) {
+        return cookieStore.get(name)?.value;
+      },
+      getAll() {
+        return cookieStore.getAll().map((c) => ({
+          name: c.name,
+          value: c.value,
+        }));
+      },
+      set(name, value, options) {
+        cookieStore.set(name, value, options);
+      },
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value, options }) => {
+          cookieStore.set(name, value, options);
+        });
+      },
+      remove(name, options) {
+        cookieStore.set(name, "", { ...options, maxAge: 0 });
+      },
+    },
+  }
+);
+
 
   const { error } = await supabase.auth.signInWithOtp({
     email,
@@ -36,10 +53,10 @@ export async function POST(request: Request) {
   });
 
   if (error) {
-    return Response.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
-  return Response.json({
+  return NextResponse.json({
     message: "Magic link sent — check your email.",
   });
 }

@@ -27,11 +27,13 @@ export default function LeagueCarousel() {
   useEffect(() => {
     const load = async () => {
       try {
-        const res = await fetch("/api/leagues?type=teams");
+        const res = await fetch("/api/leagues?type=teams", {
+          cache: "no-store",
+        });
         if (!res.ok) throw new Error("Failed to fetch leagues");
-  
+
         const json = await res.json();
-  
+
         startTransition(() => {
           setFanTeams(json.items ?? []);
         });
@@ -39,10 +41,9 @@ export default function LeagueCarousel() {
         console.warn("LeagueCarousel initial fetch failed:", err);
       }
     };
-  
+
     load();
   }, []);
-  
 
   // Rotating carousel
   const [index, setIndex] = useState(0);
@@ -63,26 +64,30 @@ export default function LeagueCarousel() {
     const load = async () => {
       try {
         const params = new URLSearchParams();
-  
+
         Object.entries(current.params).forEach(([key, value]) => {
           if (value !== undefined && value !== null) {
             params.set(key, String(value));
           }
         });
-  
+
         const query = params.toString();
         const url = query ? `/api/leagues?${query}` : `/api/leagues`;
-  
-        const res = await fetch(url);
+
+        // ⭐ FIX: Turbopack-safe fetch
+        const res = await fetch(`${location.origin}${url}`, {
+          cache: "no-store",
+        });
+        
         if (!res.ok) throw new Error("Failed to fetch rotating league");
-  
+
         const json = await res.json();
-  
+
         startTransition(() => {
           setPrevLeague(league);
           setSliding(true);
         });
-  
+
         setTimeout(() => {
           startTransition(() => {
             setLeague(json.items ?? []);
@@ -93,10 +98,9 @@ export default function LeagueCarousel() {
         console.warn("LeagueCarousel rotating fetch failed:", err);
       }
     };
-  
+
     load();
   }, [index]);
-  
 
   // Filter table
   const [role, setRole] = useState("");
@@ -109,28 +113,28 @@ export default function LeagueCarousel() {
     const load = async () => {
       try {
         const params = new URLSearchParams();
-  
+
         if (role) params.set("role", role);
         if (gender) params.set("gender_id", gender);
         if (placeType && placeValue) params.set(placeType, placeValue);
-  
+
         const query = params.toString();
         const url = query ? `/api/leagues?${query}` : "/api/leagues";
-  
-        const res = await fetch(url);
+
+        // ⭐ FIX: Turbopack-safe fetch
+        const res = await fetch(url, { cache: "no-store" });
         if (!res.ok) throw new Error("Failed to fetch filtered leagues");
-  
+
         const json = await res.json();
-  
+
         startTransition(() => setFilterItems(json.items ?? []));
       } catch (err) {
         console.warn("LeagueCarousel filter fetch failed:", err);
       }
     };
-  
+
     load();
   }, [role, gender, placeType, placeValue]);
-  
 
   return (
     <div className="space-y-10 max-w-5xl mx-auto py-10">
